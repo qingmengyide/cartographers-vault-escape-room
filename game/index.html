@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Cartographer's Vault — an escape room</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#070b16;color:#f3e9d2;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;background:radial-gradient(1000px 600px at 50% 0%,#1b2a4a,#070b16 70%)}
+header{width:min(1180px,98vw);display:flex;justify-content:space-between;align-items:end;gap:16px}
+h1{margin:0;font-size:clamp(22px,3.4vw,40px);letter-spacing:.04em;font-weight:600}h1 em{color:#e8b64c}
+.sub{opacity:.75;font-style:italic;font-size:14px;margin-top:2px}
+#hud{display:flex;gap:10px;align-items:center;font-family:ui-monospace,monospace;font-size:14px}
+.pill{border:1px solid #e8b64c66;border-radius:999px;padding:6px 12px;background:#0d1526cc}
+button{font:inherit;cursor:pointer}
+.pill button{background:none;border:0;color:#e8b64c;padding:0}
+#stage{position:relative;width:min(1180px,98vw);aspect-ratio:16/9;max-height:calc(100vh - 190px);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000c,0 0 0 1px #e8b64c44}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.hot{position:absolute;background:transparent;border:0;border-radius:14px;transition:.2s}
+.hot:hover,.hot:focus-visible{background:#ffd97a22;box-shadow:inset 0 0 0 2px #ffd97a99;outline:none}
+.hot .tag{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#0d1526e6;color:#ffd97a;border:1px solid #e8b64c88;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:.2s;pointer-events:none}
+.hot:hover .tag,.hot:focus-visible .tag{opacity:1}
+#dark{position:absolute;inset:0;background:radial-gradient(340px 240px at 22% 62%,transparent 0 40%,#02040acc 78%);opacity:0;pointer-events:none;transition:.6s}
+#glowcode{position:absolute;left:34%;top:16%;font-family:ui-monospace,monospace;font-size:clamp(20px,3.4vw,42px);letter-spacing:.35em;color:#8ef7ff;text-shadow:0 0 18px #38e1ff;opacity:0;transition:.6s;transform:rotate(-3deg)}
+body.lights-off #dark{opacity:1}body.lights-off #glowcode{opacity:.95}
+#bar{width:min(1180px,98vw);display:flex;gap:12px;align-items:stretch}
+#say{flex:1;background:#0d1526d9;border:1px solid #e8b64c55;border-radius:14px;padding:10px 16px;min-height:58px;font-size:16px;line-height:1.45}
+#say b{color:#ffd97a}
+#inv{display:flex;gap:8px;align-items:center;background:#0d1526d9;border:1px solid #e8b64c55;border-radius:14px;padding:8px 12px;min-width:280px}
+#inv .lab{font-size:11px;letter-spacing:.18em;opacity:.7;writing-mode:vertical-rl}
+.slot{width:52px;height:52px;border:1px dashed #e8b64c66;border-radius:12px;display:grid;place-items:center;font-size:26px;background:#ffffff08;position:relative}
+.slot.full{border-style:solid;background:#e8b64c22}.slot small{position:absolute;bottom:-2px;font-size:9px;color:#ffd97a}
+.overlay{position:absolute;inset:0;background:#050913c9;display:none;place-items:center;z-index:5}
+.overlay.on{display:grid}
+.card{width:min(520px,92%);background:linear-gradient(160deg,#16233f,#0b1224);border:1px solid #e8b64c88;border-radius:20px;padding:26px 30px;box-shadow:0 30px 70px #000;text-align:center}
+.card h2{margin:0 0 8px;color:#ffd97a;font-weight:600}.card p{line-height:1.55;opacity:.92}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:16px 0}
+.keys button{height:56px;border-radius:14px;border:1px solid #e8b64c77;background:#ffffff10;color:#f3e9d2;font-size:22px}
+.keys button:hover{background:#e8b64c33}
+#display{font-family:ui-monospace,monospace;font-size:34px;letter-spacing:.5em;color:#8ef7ff;min-height:44px}
+.books{display:flex;gap:8px;justify-content:center;margin:18px 0}
+.books button{width:52px;height:150px;border-radius:6px 6px 3px 3px;border:1px solid #0008;color:#fff8;font-size:12px;writing-mode:vertical-rl;letter-spacing:.2em;transition:.2s}
+.books button:active{transform:translateY(8px)}
+.dials{display:flex;gap:18px;justify-content:center;margin:18px 0}
+.dial{width:92px;height:92px;border-radius:50%;border:3px solid #e8b64c;background:radial-gradient(circle at 35% 30%,#3a4d7a,#101a30);color:#ffd97a;font-size:40px}
+.close{background:#e8b64c;border:0;border-radius:999px;padding:10px 26px;color:#231603;font-weight:700}
+.ghost{background:none;border:1px solid #e8b64c88;color:#ffd97a;border-radius:999px;padding:9px 22px;margin-left:8px}
+#win .card{background:linear-gradient(160deg,#2a3d66,#0e1830)}
+.stars{font-size:34px;letter-spacing:.3em;color:#ffd97a}
+@media(max-width:760px){#inv{min-width:0}.slot{width:42px;height:42px}#say{font-size:14px}header .sub{display:none}}
+</style></head><body>
+<div id="wrap">
+<header><div><h1>The Cartographer's <em>Vault</em></h1><div class="sub">One room. Three locks. The tide charts must sail before dawn.</div></div>
+<div id="hud"><span class="pill">⏱ <span id="time">00:00</span></span><span class="pill">🔓 <span id="locks">0</span>/3</span><span class="pill"><button id="hintBtn">💡 Hint</button></span><span class="pill"><button id="resetBtn">↺ Restart</button></span></div></header>
+
+<div id="stage">
+<svg id="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-label="A moonlit cartographer's study with a locked vault door">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a5f"/><stop offset=".7" stop-color="#1a2745"/><stop offset="1" stop-color="#121c33"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3d22"/><stop offset="1" stop-color="#2e1d0f"/></linearGradient>
+<radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd97a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd97a" stop-opacity="0"/></radialGradient>
+<radialGradient id="moonGlow"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".8"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="doorG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2f18"/><stop offset=".5" stop-color="#6b4525"/><stop offset="1" stop-color="#3c2612"/></linearGradient>
+</defs>
+<rect width="1280" height="560" fill="url(#wall)"/><rect y="560" width="1280" height="160" fill="url(#floor)"/>
+<g stroke="#00000033"><path d="M0 600H1280M0 645H1280M0 692H1280"/></g>
+<!-- arched window -->
+<g><path d="M90 470V190a95 95 0 0 1 190 0v280Z" fill="#0a1830" stroke="#8a6a35" stroke-width="10"/>
+<circle cx="225" cy="180" r="90" fill="url(#moonGlow)"/><circle cx="228" cy="172" r="34" fill="#eaf3ff"/><circle cx="214" cy="162" r="7" fill="#c9d9ee"/><circle cx="240" cy="186" r="5" fill="#c9d9ee"/>
+<g fill="#fff"><circle cx="130" cy="150" r="2.5"/><circle cx="165" cy="240" r="2"/><circle cx="120" cy="320" r="2.5"/><circle cx="255" cy="290" r="2"/><circle cx="185" cy="110" r="2"/></g>
+<path d="M185 105v365M90 300h190" stroke="#8a6a35" stroke-width="7"/>
+<path d="M60 470h250l18 26H42Z" fill="#3c2a15"/></g>
+<!-- painting: the clue in plain sight -->
+<g><rect x="360" y="92" width="300" height="196" rx="8" fill="#101d38" stroke="#c9973f" stroke-width="12"/>
+<path d="M372 262 Q470 190 560 238 T648 220 V276 H372Z" fill="#1d3a5f"/>
+<g fill="#ffe9a8"><circle cx="420" cy="150" r="4"/><circle cx="480" cy="120" r="4"/><circle cx="545" cy="155" r="4"/><circle cx="600" cy="118" r="4"/></g>
+<path d="M420 150 480 120 545 155 600 118" stroke="#ffe9a8" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
+<text x="510" y="312" text-anchor="middle" fill="#e8cf9a" font-size="19" font-style="italic">“First the Moon, then the Sun, last the Star.”</text></g>
+<!-- wall clock stopped -->
+<g><circle cx="745" cy="168" r="62" fill="#f0e3c2" stroke="#8a6a35" stroke-width="10"/>
+<g stroke="#5a431f" stroke-width="4"><path d="M745 118v12M745 206v12M695 168h12M783 168h12"/></g>
+<path d="M745 168 745 128M745 168 775 188" stroke="#33240d" stroke-width="7" stroke-linecap="round"/><circle cx="745" cy="168" r="7" fill="#33240d"/>
+<text x="745" y="262" text-anchor="middle" fill="#cdbb92" font-size="15" font-style="italic">stopped at the flood</text></g>
+<!-- bookshelf -->
+<g><rect x="330" y="350" width="330" height="215" fill="#2e1d0f" stroke="#8a6a35" stroke-width="6"/>
+<g id="spines"></g><rect x="330" y="452" width="330" height="10" fill="#8a6a35"/>
+<g fill="#7a5a30"><rect x="352" y="478" width="120" height="66" rx="6"/><rect x="512" y="478" width="120" height="66" rx="6"/></g>
+<circle cx="412" cy="511" r="7" fill="#e8b64c"/><circle cx="572" cy="511" r="7" fill="#e8b64c"/></g>
+<!-- desk + lamp + globe -->
+<g><ellipse cx="225" cy="455" rx="150" ry="120" fill="url(#lampGlow)"/>
+<rect x="95" y="520" width="290" height="22" rx="6" fill="#5a3d22"/><rect x="115" y="542" width="22" height="80" fill="#3c2612"/><rect x="345" y="542" width="22" height="80" fill="#3c2612"/>
+<path d="M150 520v-52M150 468l34-30" stroke="#c9973f" stroke-width="8" stroke-linecap="round"/>
+<path d="M168 420h52l14 34h-80Z" fill="#e8b64c"/><circle cx="194" cy="462" r="10" fill="#ffe9a8"/>
+<circle cx="300" cy="472" r="42" fill="#2e5f7a" stroke="#c9973f" stroke-width="5"/>
+<path d="M272 448q28-18 52 2M268 486q34 20 64-4M300 430v84" stroke="#9fd8c9" stroke-width="3" fill="none"/>
+<rect x="205" y="498" width="86" height="20" rx="3" fill="#e9dcba" transform="rotate(-4 248 508)"/></g>
+<!-- rug -->
+<ellipse cx="640" cy="652" rx="360" ry="52" fill="#6e2434"/><ellipse cx="640" cy="652" rx="300" ry="38" fill="none" stroke="#e8b64c" stroke-width="3" stroke-dasharray="10 8"/>
+<!-- vault door with three locks -->
+<g><rect x="930" y="70" width="290" height="552" rx="16" fill="url(#doorG)" stroke="#c9973f" stroke-width="8"/>
+<g stroke="#00000044" stroke-width="5"><path d="M1002 78v536M1075 78v536M1148 78v536"/></g>
+<rect x="965" y="105" width="220" height="120" rx="12" fill="#00000026" stroke="#e8b64c66"/>
+<text x="1075" y="152" text-anchor="middle" fill="#ffd97a" font-size="25" letter-spacing="4">VAULT</text>
+<text x="1075" y="190" text-anchor="middle" fill="#e8cf9a" font-size="16" font-style="italic">three locks, one dawn</text>
+<circle id="lockKey" cx="985" cy="330" r="30" fill="#c9973f" stroke="#7a5518" stroke-width="5"/><circle cx="985" cy="322" r="9" fill="#33240d"/><rect x="980" y="326" width="10" height="20" fill="#33240d"/>
+<rect id="lockPad" x="1038" y="292" width="76" height="92" rx="12" fill="#16233f" stroke="#8ef7ff" stroke-width="3"/>
+<g fill="#8ef7ff"><circle cx="1056" cy="318" r="5"/><circle cx="1076" cy="318" r="5"/><circle cx="1096" cy="318" r="5"/><circle cx="1056" cy="342" r="5"/><circle cx="1076" cy="342" r="5"/><circle cx="1096" cy="342" r="5"/></g>
+<circle id="lockDial" cx="1172" cy="338" r="42" fill="#16233f" stroke="#e8b64c" stroke-width="6"/>
+<text id="dialFace" x="1172" y="354" text-anchor="middle" font-size="38" fill="#ffd97a">☾</text>
+<rect x="965" y="440" width="220" height="16" rx="8" fill="#c9973f"/><rect x="965" y="500" width="220" height="16" rx="8" fill="#c9973f"/>
+<text id="doorState" x="1075" y="585" text-anchor="middle" fill="#ffd97a" font-size="19">🔒 🔒 🔒</text></g>
+<!-- dust -->
+<g fill="#ffe9a8" opacity=".5"><circle cx="430" cy="330" r="2"/><circle cx="700" cy="300" r="2"/><circle cx="860" cy="420" r="2"/><circle cx="560" cy="520" r="2"/><circle cx="240" cy="380" r="2"/></g>
+</svg>
+<div id="dark"></div><div id="glowcode">4 · 1 · 9</div>
+
+<button class="hot" data-act="window" style="left:6%;top:12%;width:17%;height:56%"><span class="tag">Arched window</span></button>
+<button class="hot" data-act="painting" style="left:27%;top:11%;width:25%;height:34%"><span class="tag">Star painting</span></button>
+<button class="hot" data-act="clock" style="left:53%;top:13%;width:11%;height:27%"><span class="tag">Stopped clock</span></button>
+<button class="hot" data-act="books" style="left:25%;top:47%;width:27%;height:18%"><span class="tag">Bookshelf</span></button>
+<button class="hot" data-act="drawer" style="left:27%;top:65%;width:25%;height:13%"><span class="tag">Desk drawers</span></button>
+<button class="hot" data-act="lamp" style="left:11%;top:55%;width:10%;height:20%"><span class="tag">Lamp — lights</span></button>
+<button class="hot" data-act="globe" style="left:19%;top:57%;width:9%;height:16%"><span class="tag">Globe</span></button>
+<button class="hot" data-act="keylock" style="left:73%;top:40%;width:8%;height:15%"><span class="tag">Lock I · brass</span></button>
+<button class="hot" data-act="keypad" style="left:80%;top:38%;width:8%;height:17%"><span class="tag">Lock II · keypad</span></button>
+<button class="hot" data-act="dial" style="left:87.5%;top:40%;width:8%;height:16%"><span class="tag">Lock III · dial</span></button>
+
+<div class="overlay" id="modal"><div class="card" id="card"></div></div>
+<div class="overlay" id="win"><div class="card"><div class="stars">★ ★ ★</div><h2>Dawn, and the charts are yours</h2>
+<p id="winText"></p><p>The vault sighs open. Inside: the tide charts, a dry coat, and — mercifully — breakfast.</p>
+<button class="close" onclick="location.reload()">Play again</button></div></div>
+</div>
+
+<div id="bar"><div id="say"></div>
+<div id="inv"><span class="lab">INVENTORY</span>
+<div class="slot" id="inv-key">·</div><div class="slot" id="inv-lens">·</div><div class="slot" id="inv-gear">·</div></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), say=h=>{$('#say').innerHTML=h};
+const S={key:false,lens:false,gear:false,locks:{key:false,pad:false,dial:false},hints:0,start:Date.now(),bookSeq:[],dial:0,entry:''};
+let AC;function beep(f=660,d=.09){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const chime=()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110))};
+setInterval(()=>{const s=Math.floor((Date.now()-S.start)/1000);$('#time').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
+// book spines
+const cols=['#8c2f39','#2e5f7a','#3f7a3a','#c9973f','#5b3a8c','#a85b2a','#2a7a7a','#7a2a4d'];
+document.querySelector('#spines').innerHTML=cols.map((c,i)=>`<rect x="${348+i*38}" y="${368+(i%3)*6}" width="30" height="${78-(i%3)*6}" rx="4" fill="${c}"/><rect x="${348+i*38}" y="382" width="30" height="5" fill="#e8b64c88"/>`).join('');
+function locksDone(){return Object.values(S.locks).filter(Boolean).length}
+function refresh(){const n=locksDone();$('#locks').textContent=n;
+ $('#doorState').textContent=['🔒 🔒 🔒','🔓 🔒 🔒','🔓 🔓 🔒','🔓 🔓 🔓'][n];
+ if(S.locks.key)$('#lockKey').setAttribute('fill','#7ee2a0');
+ if(S.locks.pad)$('#lockPad').setAttribute('stroke','#7ee2a0');
+ if(S.locks.dial)$('#lockDial').setAttribute('stroke','#7ee2a0');
+ if(n===3){chime();const s=Math.floor((Date.now()-S.start)/1000);
+  $('#winText').innerHTML=`You escaped in <b>${s/60|0}m ${s%60}s</b> with <b>${S.hints}</b> hint${S.hints===1?'':'s'}. `+(S.hints===0?'A flawless cartographer.':S.hints<=2?'Sharp work, navigator.':'The sea forgives. Mostly.');
+  setTimeout(()=>$('#win').classList.add('on'),600);}}
+function give(id,icon,label){S[id]=true;const el=$('#inv-'+id);el.classList.add('full');el.innerHTML=icon+`<small>${label}</small>`;beep(880,.15)}
+function openCard(html){$('#card').innerHTML=html;$('#modal').classList.add('on')}
+function closeCard(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeCard()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
+const acts={
+ window(){beep(440);say('Moonlight, rooftops, and a harbour bell counting the hours. The window is barred — <b>the vault door is the only way out</b>.')},
+ painting(){beep(520);say('A star chart in oils. Four stars, joined by a dotted line, and a caption in gilt: <b>“First the Moon, then the Sun, last the Star.”</b> A clue hiding in plain sight.')},
+ clock(){beep(380);say('The clock stopped at <b>7:24</b>, the minute the flood took the lower town. Someone has scratched under the rim: <i>“not the code — the order.”</i>')},
+ globe(){beep(500);say(S.lens?'Through the <b>crystal lens</b> the globe’s oceans shimmer — tiny arrows all point at the bookshelf.':'The globe spins freely. Its oceans are painted with arrows too small to read… <b>you need a lens</b>.')},
+ lamp(){document.body.classList.toggle('lights-off');beep(300,.15);
+  say(document.body.classList.contains('lights-off')?'Darkness — and on the wall, phosphorescent paint blooms: <b>4 · 1 · 9</b>. Someone planned for exactly this.':'The lamp flares back. The glowing numbers fade like a held breath released.')},
+ drawer(){if(!S.lens){give('lens','🔍','lens');say('In the left drawer, wrapped in sailcloth: a <b>crystal lens</b>. In the right, only sealing wax and a very smug paperweight.')}
+  else if(!S.gear){give('gear','⚙️','gear');say('Under the false bottom of the right drawer: a <b>brass gear</b>, still warm from someone’s pocket.')}
+  else say('Sealing wax, twine, and the smug paperweight. Nothing else.')},
+ books(){const names=['TIDES','ATLAS','STARS','MOONS','WINDS','REEFS','DAWN','SALT'];
+  openCard(`<h2>The bookshelf</h2><p>Eight atlases. A brass plate reads: <i>“Pull the sea, the sky, then the shore.”</i><br>Which three, in which order?</p>
+  <div class="books">${names.map((n,i)=>`<button style="background:${cols[i]}" onclick="pullBook('${n}')">${n}</button>`).join('')}</div>
+  <p id="bookMsg">Pulled: ${S.bookSeq.join(' → ')||'—'}</p><button class="ghost" onclick="closeCard()">Step back</button>`)},
+ keylock(){if(S.locks.key)return say('Lock I hangs open, its brass tongue retracted.');
+  if(!S.key)return say('<b>Lock I</b> is old, brass, and honest: it wants a key. A real one, with teeth.');
+  S.locks.key=true;beep(740,.2);say('The <b>brass key</b> turns with a sound like a satisfied sigh. <b>Lock I is open.</b>');refresh()},
+ keypad(){if(S.locks.pad)return say('Lock II glows a calm green. Done.');
+  S.entry='';openCard(`<h2>Lock II · keypad</h2><p>Three digits. The room knows them — if you look at it the right way.</p>
+  <div id="display">_ _ _</div><div class="keys">${[1,2,3,4,5,6,7,8,9,'⌫',0,'⏎'].map(k=>`<button onclick="pad('${k}')">${k}</button>`).join('')}</div>
+  <button class="ghost" onclick="closeCard()">Step back</button>`)},
+ dial(){if(S.locks.dial)return say('Lock III rests on the Star, exactly where the painting promised.');
+  if(!S.gear)return say('<b>Lock III</b> is a dial with a missing gear — it spins, clicks, and decides nothing. Find the gear first.');
+  const syms=['☾','☀','★','♆','♄'];S.dial=0;
+  openCard(`<h2>Lock III · the dial</h2><p>You seat the brass gear. Now turn the dial through the painting’s order — <b>three symbols, in sequence</b>. Click to turn, then set each one.</p>
+  <div class="dials"><button class="dial" id="dialBtn" onclick="turnDial()">☾</button></div>
+  <p id="dialMsg">Set: —</p><button class="close" onclick="setDial()">Set this symbol</button><button class="ghost" onclick="closeCard()">Step back</button>`);
+  S.dialSeq=[];}
+};
+window.pullBook=n=>{beep(460+S.bookSeq.length*90);S.bookSeq.push(n);
+ const want=['TIDES','STARS','REEFS'];
+ if(S.bookSeq.join()===want.slice(0,S.bookSeq.length).join()){
+  if(S.bookSeq.length===3){closeCard();if(!S.key){give('key','🗝️','key');say('Sea, sky, shore — <i>TIDES, STARS, REEFS</i>. A compartment clicks open behind the atlases: a <b>brass key</b>.')}
+   else say('The compartment is empty now, but it still clicks approvingly.');S.bookSeq=[];return}}
+ else{S.bookSeq=[];beep(180,.25);const m=$('#bookMsg');if(m)m.textContent='A dull thunk. The shelf resets. Sea, sky, shore…';return}
+ const m=$('#bookMsg');if(m)m.textContent='Pulled: '+S.bookSeq.join(' → ')+' …'};
+window.pad=k=>{beep(700,.06);
+ if(k==='⌫')S.entry=S.entry.slice(0,-1);
+ else if(k==='⏎'){if(S.entry==='419'){S.locks.pad=true;closeCard();chime();say('<b>4-1-9.</b> The keypad chimes. <b>Lock II is open.</b>');refresh()}
+  else{beep(170,.3);S.entry='';say('The keypad buzzes, offended. Three digits — the room is hiding them somewhere.')} }
+ else if(S.entry.length<3)S.entry+=k;
+ const d=$('#display');if(d)d.textContent=(S.entry+'___').slice(0,3).split('').join(' ')};
+window.turnDial=()=>{const syms=['☾','☀','★','♆','♄'];S.dial=(S.dial+1)%syms.length;beep(560);$('#dialBtn').textContent=syms[S.dial];$('#dialFace').textContent=syms[S.dial]};
+window.setDial=()=>{const syms=['☾','☀','★','♆','♄'],want=['☾','☀','★'];S.dialSeq.push(syms[S.dial]);beep(820,.12);
+ if(S.dialSeq.join()!==want.slice(0,S.dialSeq.length).join()){S.dialSeq=[];beep(180,.25);$('#dialMsg').textContent='The gear grinds and resets. Moon, Sun, Star — from the painting.';return}
+ $('#dialMsg').textContent='Set: '+S.dialSeq.join(' → ');
+ if(S.dialSeq.length===3){S.locks.dial=true;closeCard();chime();say('Moon, Sun, Star. The dial settles with a deep, final <i>clunk</i>. <b>Lock III is open.</b>');refresh()}};
+document.querySelectorAll('.hot').forEach(b=>b.addEventListener('click',()=>acts[b.dataset.act]()));
+const hints=[
+ 'Start with the drawers — a cartographer hides tools where hands expect them.',
+ 'The lamp is a switch, not just a light. Try the room in darkness.',
+ 'Glowing numbers make a fine keypad code: 4, 1, 9.',
+ '“Sea, sky, shore” on the bookshelf: TIDES, then STARS, then REEFS. That earns the brass key.',
+ 'Lock III needs the gear from the drawer’s false bottom, then the painting’s order: Moon, Sun, Star.'];
+$('#hintBtn').onclick=()=>{say('💡 '+hints[Math.min(S.hints,hints.length-1)]);S.hints++;beep(980,.12)};
+$('#resetBtn').onclick=()=>location.reload();
+say('You wake on the study rug. The vault door has <b>three locks</b> — brass, keypad, and dial — and dawn is coming. <b>Click around the room</b> to investigate; everything you need is in plain sight.');
+// Keyboard support: digits feed an open keypad, Enter submits, Backspace deletes.
+addEventListener('keydown',e=>{
+ if(!$('#modal').classList.contains('on')||!$('#display'))return;
+ if(/^[0-9]$/.test(e.key))pad(e.key);
+ else if(e.key==='Enter')pad('⏎');
+ else if(e.key==='Backspace')pad('⌫');
+});
+// Screenshot states (?shot=dark|books|keypad|win): pose the room for the entry's
+// screenshots/ renders without playing through. Harmless in normal play — no
+// parameter, no effect; the locks still have to be solved for real.
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot==='dark'){give('lens','🔍','lens');acts.lamp()}
+else if(shot==='books'){give('lens','🔍','lens');acts.books()}
+else if(shot==='keypad'){give('lens','🔍','lens');give('gear','⚙️','gear');acts.keypad()}
+else if(shot==='win'){give('key','🗝️','key');give('lens','🔍','lens');give('gear','⚙️','gear');
+ S.locks.key=S.locks.pad=S.locks.dial=true;S.hints=1;refresh()}
+</script></body></html>
